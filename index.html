@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Piano Finanziario</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0a0f;--s1:#111118;--s2:#18181f;
+  --border:rgba(255,255,255,0.08);--border2:rgba(255,255,255,0.16);
+  --t1:#f0f0f5;--t2:#8888a0;--t3:#44445a;--r:14px;
+  --fondo:#f59e0b;--macchina:#3b82f6;--pac:#10b981;
+  --vacanza:#f43f5e;--risp:#a78bfa;--conto:#34d399;
+}
+html{font-size:17px;-webkit-text-size-adjust:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',sans-serif;background:var(--bg);color:var(--t1);min-height:100vh;padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+
+.topbar{position:sticky;top:0;z-index:50;background:rgba(10,10,15,0.95);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:14px 20px 0}
+.topbar-title{font-size:18px;font-weight:700;letter-spacing:-.02em;margin-bottom:12px}
+.tabs{display:flex;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex-shrink:0;padding:9px 16px;font-size:14px;font-weight:500;color:var(--t3);border-bottom:2px solid transparent;cursor:pointer;transition:all .15s;white-space:nowrap}
+.tab.active{color:var(--t1);border-bottom-color:var(--t1)}
+.tab.f1.active{color:var(--fondo);border-bottom-color:var(--fondo)}
+.tab.f2.active{color:var(--macchina);border-bottom-color:var(--macchina)}
+.tab.f3.active{color:var(--pac);border-bottom-color:var(--pac)}
+
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:50;background:rgba(10,10,15,0.97);backdrop-filter:blur(20px);border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(4,1fr);padding:8px 0 calc(8px + env(safe-area-inset-bottom))}
+.bnav-item{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px;font-size:11px;color:var(--t3);cursor:pointer;transition:color .15s}
+.bnav-item.active{color:var(--t1)}
+.bnav-icon{font-size:21px;line-height:1}
+
+.page{display:none}.page.active{display:block}
+.wrap{padding:20px 16px 24px;max-width:520px;margin:0 auto}
+
+.phase-hero{border-radius:var(--r);padding:20px;margin-bottom:18px}
+.ph-eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.12em;opacity:.6;margin-bottom:6px}
+.ph-title{font-size:23px;font-weight:800;letter-spacing:-.03em;line-height:1.1}
+.ph-sub{font-size:13px;opacity:.65;margin-top:6px;line-height:1.5}
+.ph-range{display:inline-block;margin-top:12px;font-size:12px;font-weight:600;padding:4px 10px;border-radius:20px;background:rgba(255,255,255,0.1)}
+
+.kpi-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.kpi-card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:14px}
+.kpi-lbl{font-size:11px;color:var(--t3);display:flex;align-items:center;gap:5px;margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em}
+.kpi-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.kpi-val{font-size:21px;font-weight:700;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+.kpi-sub{font-size:11px;color:var(--t3);margin-top:3px}
+
+/* CONTO PRINCIPALE HIGHLIGHT */
+.conto-card{background:rgba(52,211,153,0.08);border:1px solid rgba(52,211,153,0.25);border-radius:var(--r);padding:16px;margin-bottom:14px}
+.conto-label{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--conto);font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.conto-val{font-size:26px;font-weight:800;color:var(--conto);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.conto-sub{font-size:12px;color:rgba(52,211,153,0.6);margin-top:4px}
+
+.card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);margin-bottom:14px;overflow:hidden}
+.card-header{padding:16px 16px 10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px}
+.card-title{font-size:15px;font-weight:600}
+.card-sub{font-size:12px;color:var(--t2)}
+
+.legend{display:flex;gap:10px;flex-wrap:wrap;padding:0 16px 10px}
+.leg{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--t2)}
+.leg-sq{width:9px;height:9px;border-radius:2px;flex-shrink:0}
+
+.chart-wrap{padding:0 12px 14px}
+.ch160{height:160px}.ch180{height:180px}.ch200{height:200px}
+.chart-wrap canvas{width:100%!important}
+
+/* VOCI */
+.voci{padding:0 16px 14px;display:flex;flex-direction:column;gap:0}
+.sezione-label{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--t3);font-weight:600;padding:12px 0 6px;border-top:1px solid var(--border);margin-top:4px}
+.sezione-label:first-child{border-top:none;margin-top:0;padding-top:0}
+.voce-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid rgba(255,255,255,0.03)}
+.voce-row:last-of-type{border-bottom:none}
+.voce-name{font-size:14px;color:var(--t2);display:flex;align-items:center;gap:7px}
+.voce-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.voce-input-wrap{display:flex;align-items:center;gap:3px;background:rgba(255,255,255,0.05);border:1px solid var(--border2);border-radius:8px;padding:4px 10px}
+.voce-euro{font-size:13px;color:var(--t3)}
+.voce-input{background:none;border:none;outline:none;color:var(--t1);font-size:14px;font-weight:600;width:64px;text-align:right;font-variant-numeric:tabular-nums;-moz-appearance:textfield}
+.voce-input::-webkit-outer-spin-button,.voce-input::-webkit-inner-spin-button{-webkit-appearance:none}
+
+/* RECAP */
+.recap-card{background:rgba(16,185,129,0.07);border:1px solid rgba(16,185,129,0.2);border-radius:var(--r);padding:16px;margin-bottom:14px}
+.recap-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--pac);margin-bottom:12px}
+.recap-rows{display:flex;flex-direction:column;gap:9px}
+.recap-row{display:flex;justify-content:space-between;font-size:14px}
+.recap-row span:first-child{color:var(--t2)}
+.recap-row span:last-child{font-weight:600;font-variant-numeric:tabular-nums}
+.recap-div{border:none;border-top:1px solid rgba(16,185,129,0.2);margin:10px 0}
+.recap-total{display:flex;justify-content:space-between;font-size:16px;font-weight:700}
+
+/* MARGINE BOX */
+.margine-box{background:rgba(255,255,255,0.04);border-radius:10px;padding:12px 14px;margin:0 16px 14px}
+.mb-row{display:flex;justify-content:space-between;font-size:13px;color:var(--t2);padding:2px 0}
+.mb-row strong{color:var(--t1)}
+.mb-divider{border:none;border-top:1px solid var(--border);margin:7px 0}
+.mb-big{font-size:14px;font-weight:600}
+.ok{color:#10b981}.warn{color:#f59e0b}.bad{color:#f43f5e}
+
+/* TABLE */
+.tl-scroll{overflow-x:auto;padding:0 16px 14px}
+.tl-table{width:100%;border-collapse:collapse;font-size:12px}
+.tl-table th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--t3);font-weight:600;padding:7px 5px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}
+.tl-table td{padding:8px 5px;border-bottom:1px solid rgba(255,255,255,0.03);color:var(--t2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tl-table td:first-child{color:var(--t3)}
+.tl-table td.hl{color:var(--t1);font-weight:600}
+.tl-table tr.ms td{background:rgba(255,255,255,0.03)}
+
+/* SNAP */
+.snap-card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:10px;position:relative;overflow:hidden}
+.snap-accent{position:absolute;top:0;left:0;right:0;height:3px}
+.snap-sc{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px}
+.snap-rows{display:flex;flex-direction:column;gap:9px}
+.snap-row2{display:flex;justify-content:space-between;font-size:14px}
+.snap-row2 span:first-child{color:var(--t2)}
+.snap-row2 span:last-child{font-weight:600;font-variant-numeric:tabular-nums}
+.snap-div{border:none;border-top:1px solid var(--border);margin:10px 0}
+.snap-total{display:flex;justify-content:space-between;font-size:16px;font-weight:700}
+.sec-label{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--t3);font-weight:600;margin:20px 0 10px;display:flex;align-items:center;gap:10px}
+.sec-label::after{content:'';flex:1;height:1px;background:var(--border)}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-title">Piano Finanziario</div>
+  <div class="tabs">
+    <div class="tab f1 active" onclick="showPage('f1')">🏦 Fase 1</div>
+    <div class="tab f2" onclick="showPage('f2')">🚗 Fase 2</div>
+    <div class="tab f3" onclick="showPage('f3')">📈 Fase 3</div>
+    <div class="tab" onclick="showPage('cf')">⇌ Confronto</div>
+  </div>
+</div>
+
+<!-- ══════ FASE 1 ══════ -->
+<div class="page active" id="page-f1"><div class="wrap">
+  <div class="phase-hero" style="background:linear-gradient(135deg,rgba(245,158,11,0.15),rgba(245,158,11,0.03));border:1px solid rgba(245,158,11,0.18)">
+    <div class="ph-eyebrow">Fase 1</div>
+    <div class="ph-title" style="color:var(--fondo)">Costruisci il fondo</div>
+    <div class="ph-sub">Tutto il margine mensile va sul fondo emergenze.</div>
+    <div class="ph-range">Set – Dic 2026 · 4 mesi</div>
+  </div>
+
+  <!-- CONTO PRINCIPALE -->
+  <div class="conto-card">
+    <div class="conto-label">💳 Nel conto principale (non speso)</div>
+    <div class="conto-val" id="f1-conto">—</div>
+    <div class="conto-sub" id="f1-conto-sub">avanzo che resta sul conto</div>
+  </div>
+
+  <div class="kpi-row">
+    <div class="kpi-card">
+      <div class="kpi-lbl"><div class="kpi-dot" style="background:var(--fondo)"></div>Fondo a Dic</div>
+      <div class="kpi-val" id="f1-kpi-fondo" style="color:var(--fondo)">—</div>
+      <div class="kpi-sub" id="f1-kpi-sub">Target €3.000</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-lbl"><div class="kpi-dot" style="background:#22c55e"></div>Stipendio</div>
+      <div class="kpi-val" id="f1-kpi-stip">—</div>
+      <div class="kpi-sub">netto / mese</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><span class="card-title">Voci modificabili</span></div>
+    <div class="voci">
+      <div class="sezione-label">Entrate</div>
+      <div class="voce-row"><span class="voce-name"><span class="voce-dot" style="background:#22c55e"></span>Stipendio netto</span><div class="voce-input-wrap"><span class="voce-euro">€</span><input class="voce-input" type="number" id="f1-stip" value="1500" min="0" max="5000" step="50"></div></div>
+      <div class="sezione-label">Spese fisse</div>
+      <div class="voce-row"><span class="voce-name"><span class="voce-dot" style="background:#64748b"></span>Motorino (rata)</span><div class="voce-input-wrap"><span class="voce-euro">€</span><input class="voce-input" type="number" id="f1-moto" value="177" min="0" max="500" step="5"></div></div>
+      <div class="voce-row"><span class="voce-name"><span class="voce-dot" style="background:#64748b"></span>Uscite amici</span><div class="voce-input-wrap"><span class="voce-euro">€</span><input class="voce-input" type="number" id="f1-uscite" value="300" min="0" max="800" step="10"></div></div>
+      <div class="voce-row"><span class="voce-name"><span class="voce-dot" style="background:#64748b"></span>Pranzi / caffè</span><div class="voce-input-wrap"><span class="voce-euro">€</span><input class="voce-input" type="number" id="f1-pranzi" value="80" min="0" max="300" step="5"></div></div>
+      <div class="voce-row"><span class="voce-name"><span class="voce-dot" style="background:#64748b"></span>Abbonamenti</span><div class="voce-input-wrap"><span class="voce-euro">€</span><input class="voce-input" type="number" id="f1-abb" value="7" min="0" max="100" step="1"></div></div>
+      <div class="sezione-label">Spese temporanee</div>
+      <div class="voce-row"><span class="voce-name"><span class="voce-dot" style="background:var(--vacanza)"></span>Palestra (solo Set)</span><div class="voce-input-wrap"><span class="voce-euro">€</span><input class="voce-input" type="number" id="f1-pal" value="120" min="0" max="200" step="5"></div></div>
+      <div class="voce-row"><span class="voce-name"><span class="voce-dot" style="background:var(--vacanza)"></span>Genitori (Set–Nov)</span><div class="voce-input-wrap"><span class="voce-euro">€</span><input class="voce-input" type="number" id="f1-gen" value="100" min="0" max="300" step="10"></div></div>
+      <div class="sezione-label">Risparmio</div>
+      <div class="voce-row"><span class="voce-name"><span class="voce-dot" style="background:var(--fondo)"></span>Fondo emergenze (trasferisci)</span><div class="voce-input-wrap"><span class="voce-euro">€</span><input class="voce-input" type="number" id="f1-fondo-mens" value="0" min="0" max="2000" step="10"></div></div>
+      <div class="voce-row"><span class="voce-name"><span class="voce-dot" style="background:var(--conto)"></span>Risparmio conto (tieni lì)</span><div class="voce-input-wrap"><span class="voce-euro">€</span><input class="voce-input" type="number" id="f1-risp-conto" value="0" min="0" max="2000" step="10"></div></div>
+    </div>
+    <div class="margine-box">
+      <div class="mb-row"><span>Spese base</span><strong id="f1-mb-base">—</strong></div>
+      <div id="f1-mb-margini" style="display:flex;flex-direction:column;gap:3px;margin:6px 0"></div>
+      <hr class="mb-divider">
+      <div class="mb-row"><span class="mb-big">Fondo totale a Dic</span><span class="mb-big" id="f1-mb-tot">—</span></div>
+      <div class="mb-row" style="margin-top:4px"><span class="mb-big">Risparmio conto totale</span><span class="mb-big" id="f1-mb-risp-conto" style="color:var(--conto)">—</span></div>
+    </div>
+  </div>
+
+  <div class="recap-card">
+    <div class="recap-title">📊 Recap risparmio</div>
+    <div class="recap-rows">
+      <div class="recap-row"><span>Fondo emergenze accantonato</span><span id="f1-rec-fondo" style="color:var(--fondo)">—</span></div>
+      <div class="recap-row"><span>Risparmio lasciato nel conto</span><span id="f1-rec-conto" style="color:var(--conto)">—</span></div>
+      <div class="recap-row"><span>Media margine mensile</span><span id="f1-rec-media">—</span></div>
+      <div class="recap-row"><span>% risparmio su stipendio</span><span id="f1-rec-pct">—</span></div>
+    </div>
+    <hr class="recap-div">
+    <div class="recap-total"><span>Totale accantonato</span><span id="f1-rec-tot" style="color:var(--pac)">—</span></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><span class="card-title">Accumulo mese per mese</span></div>
+    <div class="legend"><div class="leg"><div class="leg-sq" style="background:var(--fondo)"></div>Fondo emerg.</div><div class="leg"><div class="leg-sq" style="background:var(--conto)"></div>Conto</div></div>
+    <div class="chart-wrap ch200"><canvas id="f1-line"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><span class="card-title">Ripartizione stipendio</span><span class="card-sub">media mensile</span></div>
+    <div class="chart-wrap ch180"><canvas id="f1-pie"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><span class="card-title">Step by step</span></div>
+    <div class="tl-scroll"><table class="tl-table">
+      <thead><tr><th>Mese</th><th>Margine</th><th>→ Fondo</th><th>→ Conto</th><th>Fondo tot.</th></tr></thead>
+      <tbody id="f1-tbody"></tbody>
+    </table></div>
+  </div>
+</div></div>
+
+<!-- ══════ FASE 2 ══════ -->
+<div class="page" id="page-f2"><div class="wrap">
+  <div class="phase-hero" style="background:linear-gradient(135deg,rgba(59,130,246,0.15),rgba(59,130,246,0.03));border:1px solid rgba(59,130,246,0.18)">
+    <div class="ph-eyebrow">Fase 2</div>
+    <div class="ph-title" style="color:var(--macchina)">Accumulo macchina</div>
+    <div class="ph-sub">Fondo emergenze al target. Macchina, PAC e vacanza in parallelo.</div>
+    <div class="ph-range">Gen – Ago 2027 · 8 mesi</div>
+  </div>
+
+  <div class="conto-card">
+    <div class="conto-label">💳 Nel conto principale (non speso)</div>
+    <div class="conto-val" id="f2-conto">—</div>
+    <div class="conto-sub" id="f2-conto-sub">avanzo mensile × 8 mesi</div>
+  </div>
+
+  <div class="kpi-row">
+    <div class="kpi-card"><div class="kpi-lbl"><div class="kpi-dot" style="background:var(--macchina)"></div>Fondo macchina</div><div class="kpi-val" id="f2-kpi-auto" style="color:var(--macchina)">—</div><div class="kpi-sub">a fine agosto</div></div>
+    <div class="kpi-card"><div class="kpi-lbl"><div class="kpi-dot" style="background:var(--pac)"></div>PAC avviato</div><div class="kpi-val" id="f2-kpi-pac" style="color:var(--pac)">—</div><div class="kpi-sub">8 mesi</div></div>
+  </div>
+  <div class="kpi-row">
+    <div class="kpi-card"><div class="kpi-lbl"><div class="kpi-dot" style="background:var(--vacanza)"></div>Vacanza</div><div class="kpi-val" id="f2-kpi-vac" style="color:var(--vacanza)">—</div><div class="kpi-sub">accantonato</div></div>
+    <div class="kpi-card"><div class="kpi-lbl"><div class="kpi-dot" style="background:var(--risp)"></div>Risparmio conto</div><div class="kpi-val" id="f2-kpi-risp" style="color:var(--risp)">—</div><div class="kpi-sub">8 mesi</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><span class="card-title">Voci modificabili</span></div>
+    <div class="voci">
+      <div class="sezione-label">Entrate</div>
+      <div class="voce-row"><span class="voce-name"><span class="voce-dot" style="background:#22c55e"></span>Stipendio netto</span><div class="voce-input-wrap"><span class="voce-euro">€</span><input class="voce-input" type="number" id="f2-stip" value="1500" min="0" max="5000" step="50"></div></div>
+      <div class="sezione-label">Spese mensili</div>
+      <div class="voce-row"><span class="voce-name"><span class="voce-dot" style="background:#64748b"></span>Motorino (rata)</span><div class="voce-input-wrap"><span class="voce-euro">€</span><input class="voce-input" type="number" id="f2-moto" value="177" min="0" max="500" step="5"></div></div>
+      <div class="voce-row"><span class="voce-name"><span class="voce-dot" style="background:#64748b"></span>Uscite amici</span><div class="voce-input-wrap"><span class="voce-euro">€</span><input class="voce-input" type="number" id="f2-uscite" value="300" min="0" max="800" step="10"></div></div>
+      <div class="voce-row"><span class="voce-name"><span class="voce-dot" style="background:#64748b"></span>Pranzi / caffè</span><div class="voce-input-wrap"><span class="voce-euro">€</span><input class="voce-input" type="number" id="f2-pranzi" value="80" min="0" max="300" step="5"></div></div>
+      <div class="voce-row"><span class="voce-name"><span class="voce-dot" style="background:#64748b"></span>Abbonamenti</span><div class="voce-input-wrap"><span class="voce-euro">€</span><input class="voce-input" type="number" id="f2-abb" value="7" min="0" max="100" step="1"></div></div>
+      <div class="sezione-label">Obiettivi mensili</div>
+      <div class="voce-row"><span class="voce-name"><span class="voce-dot" style="background:var(--macchina)"></span>Fondo macchina</span><div class="voce-input-wrap"><span class="voce-euro">€</span><input class="voce-input" type="number" id="f2-auto" value="458" min="0" max="1000" step="10"></div></div>
+      <div class="voce-row"><span class="voce-name"><span class="voce-dot" style="background:var(--vacanza)"></span>Vacanza estiva</span><div class="voce-input-wrap"><span class="voce-euro">€</span><input class="voce-input" type="number" id="f2-vac" value="100" min="0" max="500" step="10"></div></div>
+      <div class="voce-row"><span class="voce-name"><span class="voce-dot" style="background:var(--pac)"></span>PAC ETF</span><div class="voce-input-wrap"><span class="voce-euro">€</span><input class="voce-input" type="number" id="f2-pac" value="100" min="0" max="500" step="10"></div></div>
+      <div class="voce-row"><span class="voce-name"><span class="voce-dot" style="background:var(--risp)"></span>Risparmio conto</span><div class="voce-input-wrap"><span class="voce-euro">€</span><input class="voce-input" type="number" id="f2-risp" value="100" min="0" max="500" step="10"></div></div>
+    </div>
+    <div class="margine-box">
+      <div class="mb-row"><span>Stipendio</span><strong id="f2-mb-stip">—</strong></div>
+      <div class="mb-row"><span>Spese</span><strong id="f2-mb-spese">—</strong></div>
+      <div class="mb-row"><span>Margine mensile</span><strong id="f2-mb-marg">—</strong></div>
+      <hr class="mb-divider">
+      <div class="mb-row"><span>Obiettivi allocati</span><strong id="f2-mb-alloc">—</strong></div>
+      <div class="mb-row"><span class="mb-big">Avanzo conto (non allocato)</span><span class="mb-big" id="f2-mb-av">—</span></div>
+    </div>
+  </div>
+
+  <div class="recap-card">
+    <div class="recap-title">📊 Recap risparmio (8 mesi)</div>
+    <div class="recap-rows">
+      <div class="recap-row"><span>Fondo macchina</span><span id="f2-rec-auto" style="color:var(--macchina)">—</span></div>
+      <div class="recap-row"><span>PAC investito</span><span id="f2-rec-pac" style="color:var(--pac)">—</span></div>
+      <div class="recap-row"><span>Vacanza accantonata</span><span id="f2-rec-vac" style="color:var(--vacanza)">—</span></div>
+      <div class="recap-row"><span>Risparmio lasciato nel conto</span><span id="f2-rec-risp" style="color:var(--risp)">—</span></div>
+      <div class="recap-row"><span>Avanzo non allocato (conto)</span><span id="f2-rec-av">—</span></div>
+      <div class="recap-row"><span>% risparmio su stipendio</span><span id="f2-rec-pct">—</span></div>
+    </div>
+    <hr class="recap-div">
+    <div class="recap-total"><span>Totale accantonato</span><span id="f2-rec-tot" style="color:var(--macchina)">—</span></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><span class="card-title">Accumulo per obiettivo</span></div>
+    <div class="legend">
+      <div class="leg"><div class="leg-sq" style="background:var(--macchina)"></div>Macchina</div>
+      <div class="leg"><div class="leg-sq" style="background:var(--vacanza)"></div>Vacanza</div>
+      <div class="leg"><div class="leg-sq" style="background:var(--pac)"></div>PAC</div>
+      <div class="leg"><div class="leg-sq" style="background:var(--risp)"></div>Conto</div>
+    </div>
+    <div class="chart-wrap ch200"><canvas id="f2-line"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><span class="card-title">Ripartizione margine</span></div>
+    <div class="chart-wrap ch180"><canvas id="f2-pie"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><span class="card-title">Step by step</span></div>
+    <div class="tl-scroll"><table class="tl-table">
+      <thead><tr><th>Mese</th><th>Auto</th><th>Vac.</th><th>PAC</th><th>Conto</th><th>Auto tot.</th></tr></thead>
+      <tbody id="f2-tbody"></tbody>
+    </table></div>
+  </div>
+</div></div>
+
+<!-- ══════ FASE 3 ══════ -->
+<div class="page" id="page-f3"><div class="wrap">
+  <div class="phase-hero" style="background:linear-gradient(135deg,rgba(16,185,129,0.15),rgba(16,185,129,0.03));border:1px solid rgba(16,185,129,0.18)">
+    <div class="ph-eyebrow">Fase 3</div>
+    <div class="ph-title" style="color:var(--pac)">Vita con la macchina</div>
+    <div class="ph-sub">La macchina è tua. PAC continua, il residuo va in risparmio.</div>
+    <div class="ph-range">Da set 2027 in poi</div>
+  </div>
+
+  <div class="conto-card">
+    <div class="conto-label">💳 Nel conto principale (non speso)</div>
+    <div class="conto-val" id="f3-conto">—</div>
+    <div class="conto-sub">risparmio libero + avanzo mensile</div>
+  </div>
+
+  <div class="kpi-row">
+    <div class="kpi-card"><div class="kpi-lbl"><div class="kpi-dot" style="background:var(--vacanza)"></div>Spese totali</div><div class="kpi-val" id="f3-kpi-spese" style="color:var(--vacanza)">—</div><div class="kpi-sub">al mese</div></div>
+    <div class="kpi-card"><div class="kpi-lbl"><div class="kpi-dot" style="background:var(--pac)"></div>Residuo mensile</div><div class="kpi-val" id="f3-kpi-res" style="color:var(--pac)">—</div><div class="kpi-sub">da allocare</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><span class="card-title">Voci modificabili</span></div>
+    <div class="voci">
+      <div class="sezione-label">Entrate</div>
+      <div class="voce-row"><span class="voce-name"><span class="voce-dot" style="background:#22c55e"></span>Stipendio netto</span><div class="voce-input-wrap"><span class="voce-euro">€</span><input class="voce-input" type="number" id="f3-stip" value="1500" min="0" max="5000" step="50"></div></div>
+      <div class="sezione-label">Spese auto</div>
+      <div class="voce-row"><span class="voce-name"><span class="voce-dot" style="background:var(--macchina)"></span>Rata finanziamento</span><div class="voce-input-wrap"><span class="voce-euro">€</span><input class="voce-input" type="number" id="f3-rata" value="260" min="0" max="600" step="5"></div></div>
+      <div class="voce-row"><span class="voce-name"><span class="voce-dot" style="background:var(--macchina)"></span>Accantonamento maxirata</span><div class="voce-input-wrap"><span class="voce-euro">€</span><input class="voce-input" type="number" id="f3-maxi" value="140" min="0" max="400" step="5"></div></div>
+      <div class="voce-row"><span class="voce-name"><span class="voce-dot" style="background:var(--macchina)"></span>Assicurazione</span><div class="voce-input-wrap"><span class="voce-euro">€</span><input class="voce-input" type="number" id="f3-assic" value="70" min="0" max="300" step="5"></div></div>
+      <div class="voce-row"><span class="voce-name"><span class="voce-dot" style="background:var(--macchina)"></span>Manutenzione / bollo</span><div class="voce-input-wrap"><span class="voce-euro">€</span><input class="voce-input" type="number" id="f3-manu" value="50" min="0" max="300" step="5"></div></div>
+      <div class="voce-row"><span class="voce-name"><span class="voce-dot" style="background:var(--macchina)"></span>Benzina auto</span><div class="voce-input-wrap"><span class="voce-euro">€</span><input class="voce-input" type="number" id="f3-benz" value="70" min="0" max="300" step="5"></div></div>
+      <div class="sezione-label">Spese varie</div>
+      <div class="voce-row"><span class="voce-name"><span class="voce-dot" style="background:#64748b"></span>Motorino (rata)</span><div class="voce-input-wrap"><span class="voce-euro">€</span><input class="voce-input" type="number" id="f3-moto" value="177" min="0" max="400" step="5"></div></div>
+      <div class="voce-row"><span class="voce-name"><span class="voce-dot" style="background:#64748b"></span>Abbonamenti</span><div class="voce-input-wrap"><span class="voce-euro">€</span><input class="voce-input" type="number" id="f3-abb" value="7" min="0" max="100" step="1"></div></div>
+      <div class="voce-row"><span class="voce-name"><span class="voce-dot" style="background:#64748b"></span>Uscite amici</span><div class="voce-input-wrap"><span class="voce-euro">€</span><input class="voce-input" type="number" id="f3-uscite" value="300" min="0" max="800" step="10"></div></div>
+      <div class="sezione-label">Risparmio mensile</div>
+      <div class="voce-row"><span class="voce-name"><span class="voce-dot" style="background:var(--pac)"></span>PAC ETF</span><div class="voce-input-wrap"><span class="voce-euro">€</span><input class="voce-input" type="number" id="f3-pac" value="150" min="0" max="600" step="10"></div></div>
+      <div class="voce-row"><span class="voce-name"><span class="voce-dot" style="background:var(--conto)"></span>Risparmio conto (tieni lì)</span><div class="voce-input-wrap"><span class="voce-euro">€</span><input class="voce-input" type="number" id="f3-risp" value="126" min="0" max="600" step="10"></div></div>
+    </div>
+    <div class="margine-box">
+      <div class="mb-row"><span>Stipendio</span><strong id="f3-mb-stip">—</strong></div>
+      <div class="mb-row"><span>Totale uscite + obiettivi</span><strong id="f3-mb-tot">—</strong></div>
+      <hr class="mb-divider">
+      <div class="mb-row"><span class="mb-big">Avanzo non allocato (conto)</span><span class="mb-big" id="f3-mb-av">—</span></div>
+    </div>
+  </div>
+
+  <div class="recap-card">
+    <div class="recap-title">📊 Recap risparmio (mensile)</div>
+    <div class="recap-rows">
+      <div class="recap-row"><span>PAC ETF</span><span id="f3-rec-pac" style="color:var(--pac)">—</span></div>
+      <div class="recap-row"><span>Risparmio lasciato nel conto</span><span id="f3-rec-risp" style="color:var(--conto)">—</span></div>
+      <div class="recap-row"><span>% risparmio su stipendio</span><span id="f3-rec-pct">—</span></div>
+      <div class="recap-row"><span>PAC totale mensile (F2+F3)</span><span id="f3-rec-pac-tot" style="color:var(--pac)">—</span></div>
+    </div>
+    <hr class="recap-div">
+    <div class="recap-total"><span>Risparmio totale / mese</span><span id="f3-rec-tot" style="color:var(--pac)">—</span></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><span class="card-title">Ripartizione stipendio</span></div>
+    <div class="chart-wrap ch180"><canvas id="f3-pie"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><span class="card-title">Accumulo risparmio + PAC</span><span class="card-sub">12 mesi da set 2027</span></div>
+    <div class="legend">
+      <div class="leg"><div class="leg-sq" style="background:var(--conto)"></div>Risparmio conto</div>
+      <div class="leg"><div class="leg-sq" style="background:var(--pac)"></div>PAC cumulativo</div>
+    </div>
+    <div class="chart-wrap ch200"><canvas id="f3-line"></canvas></div>
+  </div>
+</div></div>
+
+<!-- ══════ CONFRONTO ══════ -->
+<div class="page" id="page-cf"><div class="wrap">
+  <div style="margin-bottom:20px">
+    <div style="font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--t3)">Vista globale</div>
+    <div style="font-size:23px;font-weight:800;letter-spacing:-.03em;margin-top:4px">Percorso completo</div>
+    <div style="font-size:13px;color:var(--t2);margin-top:5px">Aggiornato in tempo reale dalle fasi</div>
+  </div>
+
+  <div class="sec-label">Dicembre 2026 — fine fase 1</div>
+  <div class="snap-card">
+    <div class="snap-accent" style="background:var(--fondo)"></div>
+    <div class="snap-sc" style="color:var(--fondo)">Fase 1 completata</div>
+    <div class="snap-rows">
+      <div class="snap-row2"><span>🏦 Fondo emergenze</span><span id="cf-dic-fondo" style="color:var(--fondo)">—</span></div>
+      <div class="snap-row2"><span>💳 Risparmio nel conto</span><span id="cf-dic-conto" style="color:var(--conto)">—</span></div>
+    </div>
+    <hr class="snap-div">
+    <div class="snap-total"><span>Patrimonio</span><span id="cf-dic-tot" style="color:var(--fondo)">—</span></div>
+  </div>
+
+  <div class="sec-label">Agosto 2027 — acquisto macchina</div>
+  <div class="snap-card">
+    <div class="snap-accent" style="background:var(--macchina)"></div>
+    <div class="snap-sc" style="color:var(--macchina)">Fine fase 2</div>
+    <div class="snap-rows">
+      <div class="snap-row2"><span>🏦 Fondo emergenze</span><span id="cf-ago-fondo" style="color:var(--fondo)">—</span></div>
+      <div class="snap-row2"><span>🚗 Fondo macchina</span><span id="cf-ago-auto" style="color:var(--macchina)">—</span></div>
+      <div class="snap-row2"><span>🌊 Vacanza accantonata</span><span id="cf-ago-vac" style="color:var(--vacanza)">—</span></div>
+      <div class="snap-row2"><span>📈 PAC</span><span id="cf-ago-pac" style="color:var(--pac)">—</span></div>
+      <div class="snap-row2"><span>💳 Risparmio nel conto</span><span id="cf-ago-conto" style="color:var(--conto)">—</span></div>
+    </div>
+    <hr class="snap-div">
+    <div class="snap-total"><span>Patrimonio lordo</span><span id="cf-ago-tot" style="color:var(--macchina)">—</span></div>
+  </div>
+
+  <div class="sec-label">Dicembre 2027 — quadro finale</div>
+  <div class="snap-card">
+    <div class="snap-accent" style="background:var(--pac)"></div>
+    <div class="snap-sc" style="color:var(--pac)">Fine anno</div>
+    <div class="snap-rows">
+      <div class="snap-row2"><span>🏦 Fondo emergenze</span><span id="cf-fin-fondo" style="color:var(--fondo)">—</span></div>
+      <div class="snap-row2"><span>📈 PAC totale</span><span id="cf-fin-pac" style="color:var(--pac)">—</span></div>
+      <div class="snap-row2"><span>💳 Risparmio nel conto</span><span id="cf-fin-conto" style="color:var(--conto)">—</span></div>
+      <div class="snap-row2"><span>🏦 Acc. maxirata (4 mesi)</span><span id="cf-fin-maxi">—</span></div>
+    </div>
+    <hr class="snap-div">
+    <div class="snap-total"><span>Patrimonio liquido</span><span id="cf-fin-tot" style="color:var(--pac)">—</span></div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <div class="card-header"><span class="card-title">Patrimonio nel tempo</span></div>
+    <div class="legend">
+      <div class="leg"><div class="leg-sq" style="background:var(--fondo)"></div>Fondo emerg.</div>
+      <div class="leg"><div class="leg-sq" style="background:var(--macchina)"></div>Macchina</div>
+      <div class="leg"><div class="leg-sq" style="background:var(--pac)"></div>PAC</div>
+      <div class="leg"><div class="leg-sq" style="background:var(--conto)"></div>Conto</div>
+    </div>
+    <div class="chart-wrap ch200"><canvas id="cf-line"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><span class="card-title">Patrimonio a fine 2027</span></div>
+    <div class="chart-wrap ch180"><canvas id="cf-bar"></canvas></div>
+  </div>
+</div></div>
+
+<nav class="bottom-nav">
+  <div class="bnav-item active" onclick="showPage('f1')" id="bn-f1"><div class="bnav-icon">🏦</div><span>Fase 1</span></div>
+  <div class="bnav-item" onclick="showPage('f2')" id="bn-f2"><div class="bnav-icon">🚗</div><span>Fase 2</span></div>
+  <div class="bnav-item" onclick="showPage('f3')" id="bn-f3"><div class="bnav-icon">📈</div><span>Fase 3</span></div>
+  <div class="bnav-item" onclick="showPage('cf')" id="bn-cf"><div class="bnav-icon">⇌</div><span>Confronto</span></div>
+</nav>
+
+<script>
+// ─── UTILS ───
+const fmt = n => '€' + Math.round(n).toLocaleString('it-IT');
+const pct = (a,b) => b>0 ? Math.round(a/b*100)+'%' : '0%';
+const el = id => document.getElementById(id);
+const g = id => +el(id).value || 0;
+function set(id,v,col){ const e=el(id); if(!e) return; e.textContent=v; if(col) e.style.color=col; }
+
+// ─── LOCALSTORAGE ───
+const KEYS = ['f1-stip','f1-moto','f1-uscite','f1-pranzi','f1-abb','f1-pal','f1-gen','f1-fondo-mens','f1-risp-conto',
+              'f2-stip','f2-moto','f2-uscite','f2-pranzi','f2-abb','f2-auto','f2-vac','f2-pac','f2-risp',
+              'f3-stip','f3-rata','f3-maxi','f3-assic','f3-manu','f3-benz','f3-moto','f3-abb','f3-uscite','f3-pac','f3-risp'];
+
+function saveAll(){
+  try { KEYS.forEach(k=>{ const e=el(k); if(e) localStorage.setItem('pf_'+k, e.value); }); } catch(e){}
+}
+function loadAll(){
+  try { KEYS.forEach(k=>{ const v=localStorage.getItem('pf_'+k); const e=el(k); if(v!==null && e) e.value=v; }); } catch(e){}
+}
+
+// ─── CHART ENGINE (no deps) ───
+const COLORS = {fondo:'#f59e0b',macchina:'#3b82f6',pac:'#10b981',vacanza:'#f43f5e',risp:'#a78bfa',conto:'#34d399',spese:'#334155',gray:'#1e293b'};
+
+function hexToRgba(hex, alpha){
+  const r=parseInt(hex.slice(1,3),16), g=parseInt(hex.slice(3,5),16), b=parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+class MiniChart {
+  constructor(canvasId, type, opts={}){
+    this.canvas = el(canvasId);
+    if(!this.canvas) return;
+    this.ctx = this.canvas.getContext('2d');
+    this.type = type;
+    this.opts = opts;
+    this.data = null;
+    this._resize();
+    window.addEventListener('resize', ()=>{ this._resize(); if(this.data) this.draw(this.data); });
+  }
+  _resize(){
+    if(!this.canvas) return;
+    const dpr = window.devicePixelRatio||1;
+    // Use offsetWidth as fallback when element is hidden (getBoundingClientRect returns 0)
+    const parent = this.canvas.parentElement;
+    let w = parent.getBoundingClientRect().width || parent.offsetWidth || window.innerWidth - 56;
+    const h = parent.classList.contains('ch200')?200:parent.classList.contains('ch180')?180:160;
+    if(w < 10) w = window.innerWidth - 56;
+    this.canvas.width = Math.round(w * dpr);
+    this.canvas.height = Math.round(h * dpr);
+    this.canvas.style.width = w+'px';
+    this.canvas.style.height = h+'px';
+    this.ctx.setTransform(1,0,0,1,0,0);
+    this.ctx.scale(dpr, dpr);
+    this.W = w; this.H = h;
+  }
+  draw(data){
+    this.data = data;
+    if(!this.canvas) return;
+    // Re-resize if canvas has zero width (was hidden at init time)
+    if(this.W < 10) this._resize();
+    const dpr = window.devicePixelRatio||1;
+    this.ctx.setTransform(dpr,0,0,dpr,0,0);
+    this.ctx.clearRect(0,0,this.W,this.H);
+    if(this.type==='line') this._drawLine(data);
+    else if(this.type==='pie') this._drawPie(data);
+    else if(this.type==='bar') this._drawBar(data);
+  }
+
+  _drawLine(data){
+    const C=this.ctx, W=this.W, H=this.H;
+    const PAD={t:10,r:10,b:28,l:52};
+    const cW=W-PAD.l-PAD.r, cH=H-PAD.t-PAD.b;
+    const labels=data.labels; const sets=data.datasets;
+    if(!labels||!sets||!sets.length) return;
+
+    const allVals=sets.flatMap(s=>s.data||[]).filter(v=>v!=null);
+    const maxV=Math.max(...allVals,1);
+    const minV=0;
+
+    // Grid
+    C.strokeStyle='rgba(255,255,255,0.05)'; C.lineWidth=1;
+    for(let i=0;i<=4;i++){
+      const y=PAD.t+cH*(1-i/4);
+      C.beginPath(); C.moveTo(PAD.l,y); C.lineTo(PAD.l+cW,y); C.stroke();
+      C.fillStyle='#44445a'; C.font='10px -apple-system,sans-serif'; C.textAlign='right';
+      const val=Math.round((minV+(maxV-minV)*i/4)/100)*100;
+      C.fillText('€'+val.toLocaleString('it-IT'), PAD.l-4, y+3);
+    }
+
+    // X labels
+    C.fillStyle='#44445a'; C.textAlign='center'; C.font='10px -apple-system,sans-serif';
+    const step=Math.max(1,Math.ceil(labels.length/6));
+    labels.forEach((lb,i)=>{ if(i%step===0) C.fillText(lb, PAD.l+cW*i/(labels.length-1||1), H-6); });
+
+    // Lines
+    sets.forEach(s=>{
+      const pts=s.data||[];
+      if(!pts.length) return;
+      // Fill
+      if(s.fill){
+        C.beginPath();
+        pts.forEach((v,i)=>{ const x=PAD.l+cW*i/(pts.length-1||1); const y=PAD.t+cH*(1-(v-minV)/(maxV-minV||1)); if(i===0)C.moveTo(x,y); else C.lineTo(x,y); });
+        C.lineTo(PAD.l+cW,PAD.t+cH); C.lineTo(PAD.l,PAD.t+cH); C.closePath();
+        C.fillStyle=hexToRgba(s.color,0.1); C.fill();
+      }
+      // Line
+      C.beginPath(); C.strokeStyle=s.color; C.lineWidth=2; C.lineJoin='round';
+      pts.forEach((v,i)=>{ const x=PAD.l+cW*i/(pts.length-1||1); const y=PAD.t+cH*(1-(v-minV)/(maxV-minV||1)); if(i===0)C.moveTo(x,y); else C.lineTo(x,y); });
+      C.stroke();
+      // Dots
+      pts.forEach((v,i)=>{ const x=PAD.l+cW*i/(pts.length-1||1); const y=PAD.t+cH*(1-(v-minV)/(maxV-minV||1)); C.beginPath(); C.arc(x,y,3,0,Math.PI*2); C.fillStyle=s.color; C.fill(); C.strokeStyle='#0a0a0f'; C.lineWidth=1.5; C.stroke(); });
+    });
+  }
+
+  _drawPie(data){
+    const C=this.ctx, W=this.W, H=this.H;
+    const labels=data.labels, vals=data.values, colors=data.colors;
+    if(!vals||!vals.length) return;
+    const total=vals.reduce((a,b)=>a+(b||0),0); if(!total) return;
+
+    // Filter out zero entries for legend
+    const active=labels.map((lb,i)=>({lb,v:vals[i]||0,col:colors[i]||'#888'})).filter(x=>x.v>0);
+
+    const lx=W*0.60;
+    const cx=W*0.30, cy=H/2, R=Math.min(cx-4, H/2-8), ri=R*0.52;
+
+    // Draw segments
+    let angle=-Math.PI/2;
+    vals.forEach((v,i)=>{
+      if(!v||v<=0) return;
+      const sweep=2*Math.PI*v/total;
+      C.beginPath(); C.moveTo(cx,cy); C.arc(cx,cy,R,angle,angle+sweep); C.closePath();
+      C.fillStyle=colors[i]||'#888'; C.fill();
+      angle+=sweep;
+    });
+    // Hole
+    C.beginPath(); C.arc(cx,cy,ri,0,Math.PI*2); C.fillStyle='#111118'; C.fill();
+
+    // Legend — packed tightly to fit
+    C.font='11px -apple-system,sans-serif';
+    const rowH=Math.min(18, (H-8)/Math.max(active.length,1));
+    const ly0=(H - active.length*rowH)/2 + rowH*0.5;
+    active.forEach((item,i)=>{
+      const y=ly0+i*rowH;
+      C.fillStyle=item.col; C.fillRect(lx, y-6, 8, 8);
+      C.fillStyle='#8888a0'; C.textAlign='left';
+      // Truncate label if too long
+      let lb=item.lb; if(W-lx-50<60) lb=lb.slice(0,8);
+      C.fillText(lb, lx+12, y+1);
+      C.fillStyle='#f0f0f5'; C.textAlign='right';
+      C.fillText(Math.round(item.v/total*100)+'%', W-4, y+1);
+    });
+  }
+
+  _drawBar(data){
+    const C=this.ctx, W=this.W, H=this.H;
+    const PAD={t:10,r:10,b:28,l:52};
+    const labels=data.labels, sets=data.datasets;
+    if(!labels||!sets) return;
+    const cW=W-PAD.l-PAD.r, cH=H-PAD.t-PAD.b;
+    const maxV=Math.max(...sets.flatMap(s=>s.data||[]).filter(v=>v!=null),1);
+    const nGroups=labels.length, nSets=sets.length;
+    const groupW=cW/nGroups, barW=Math.max(4,(groupW-8)/nSets);
+
+    C.strokeStyle='rgba(255,255,255,0.05)'; C.lineWidth=1;
+    for(let i=0;i<=4;i++){
+      const y=PAD.t+cH*(1-i/4);
+      C.beginPath(); C.moveTo(PAD.l,y); C.lineTo(PAD.l+cW,y); C.stroke();
+      C.fillStyle='#44445a'; C.font='10px -apple-system,sans-serif'; C.textAlign='right';
+      C.fillText('€'+(Math.round(maxV*i/4/100)*100).toLocaleString('it-IT'), PAD.l-4, y+3);
+    }
+    C.fillStyle='#44445a'; C.textAlign='center'; C.font='10px -apple-system,sans-serif';
+    labels.forEach((lb,i)=>{ C.fillText(lb, PAD.l+groupW*(i+0.5), H-6); });
+
+    sets.forEach((s,si)=>{
+      (s.data||[]).forEach((v,gi)=>{
+        if(!v) return;
+        const x=PAD.l+groupW*gi+(groupW-nSets*barW)/2+si*barW;
+        const bh=cH*v/maxV;
+        const y=PAD.t+cH-bh;
+        C.fillStyle=s.color||'#888';
+        const r=Math.min(4,barW/2);
+        C.beginPath(); C.moveTo(x+r,y); C.lineTo(x+barW-r,y); C.quadraticCurveTo(x+barW,y,x+barW,y+r);
+        C.lineTo(x+barW,y+bh); C.lineTo(x,y+bh); C.lineTo(x,y+r); C.quadraticCurveTo(x,y,x+r,y); C.closePath();
+        C.fill();
+      });
+    });
+  }
+}
+
+// ─── CHART INSTANCES ───
+let charts={};
+function initCharts(){
+  charts.f1Line = new MiniChart('f1-line','line');
+  charts.f1Pie  = new MiniChart('f1-pie','pie');
+  charts.f2Line = new MiniChart('f2-line','line');
+  charts.f2Pie  = new MiniChart('f2-pie','pie');
+  charts.f3Pie  = new MiniChart('f3-pie','pie');
+  charts.f3Line = new MiniChart('f3-line','line');
+  charts.cfLine = new MiniChart('cf-line','line');
+  charts.cfBar  = new MiniChart('cf-bar','bar');
+}
+
+// ─── MESI ───
+const F1M=['Set 26','Ott 26','Nov 26','Dic 26'];
+const F2M=['Gen 27','Feb 27','Mar 27','Apr 27','Mag 27','Giu 27','Lug 27','Ago 27'];
+const F3M=['Set 27','Ott 27','Nov 27','Dic 27','Gen 28','Feb 28','Mar 28','Apr 28','Mag 28','Giu 28','Lug 28','Ago 28'];
+const ALL=['Set 26','Ott 26','Nov 26','Dic 26','Gen 27','Feb 27','Mar 27','Apr 27','Mag 27','Giu 27','Lug 27','Ago 27','Set 27','Ott 27','Nov 27','Dic 27'];
+
+// ─── FASE 1 ───
+function updateF1(){
+  const stip=g('f1-stip'), moto=g('f1-moto'), usc=g('f1-uscite'), pra=g('f1-pranzi'), abb=g('f1-abb'), pal=g('f1-pal'), gen=g('f1-gen');
+  const fondoMens=g('f1-fondo-mens'), rispConto=g('f1-risp-conto');
+  const base=moto+usc+pra+abb;
+  const marg=[Math.max(0,stip-base-pal-gen),Math.max(0,stip-base-gen),Math.max(0,stip-base-gen),Math.max(0,stip-base)];
+
+  // Calcola quanto va sul fondo e quanto sul conto
+  let totFondo=0, totConto=0;
+  const fondoArr=[], contoArr=[];
+  marg.forEach(m=>{
+    const f=Math.min(m, fondoMens); const rc=Math.min(m-f, rispConto); const av=Math.max(0,m-f-rc);
+    totFondo+=f+av; // tutto l'avanzo va al fondo se non specificato diversamente... no: l'avanzo rimane sul conto
+    // Logica: il margine = fondo + risparmio_conto + avanzo_non_allocato (tutto conto)
+    const fondoEff = fondoMens>0 ? Math.min(m, fondoMens) : m; // se non specificato, tutto al fondo
+    const contoEff = rispConto>0 ? Math.min(m-fondoEff, rispConto) : 0;
+    const avanzoConto = m - fondoEff - contoEff;
+    fondoArr.push(fondoEff);
+    contoArr.push(contoEff + avanzoConto);
+  });
+
+  // Se nessuna allocazione esplicita, tutto al fondo
+  let cF=0, cC=0;
+  const cumFondo=[], cumConto=[];
+  fondoArr.forEach((f,i)=>{ cF+=f; cC+=contoArr[i]; cumFondo.push(cF); cumConto.push(cC); });
+
+  set('f1-kpi-fondo',fmt(cF),'var(--fondo)');
+  set('f1-kpi-stip',fmt(stip));
+  const sub=el('f1-kpi-sub'); sub.textContent=cF>=3000?'Target €3.000 ✓':`Mancano ${fmt(3000-cF)}`; sub.style.color=cF>=3000?'var(--pac)':'var(--vacanza)';
+  set('f1-mb-base',fmt(base));
+
+  // Conto principale
+  set('f1-conto',fmt(cC),'var(--conto)');
+  set('f1-conto-sub',`€${Math.round(cC/4).toLocaleString('it-IT')}/mese in media rimane sul conto`);
+
+  const margBox=el('f1-mb-margini'); margBox.innerHTML='';
+  marg.forEach((m,i)=>{
+    const d=document.createElement('div');
+    d.style.cssText='display:flex;justify-content:space-between;font-size:13px;color:var(--t2);padding:2px 0';
+    d.innerHTML=`<span>${F1M[i]}</span><strong style="color:var(--t1)">${fmt(m)}</strong>`;
+    margBox.appendChild(d);
+  });
+  const totEl=el('f1-mb-tot'); totEl.textContent=fmt(cF); totEl.className='mb-big '+(cF>=3000?'ok':'warn');
+  set('f1-mb-risp-conto',fmt(cC),'var(--conto)');
+
+  // Recap
+  set('f1-rec-fondo',fmt(cF),'var(--fondo)');
+  set('f1-rec-conto',fmt(cC),'var(--conto)');
+  set('f1-rec-media',fmt((cF+cC)/4));
+  set('f1-rec-pct',pct((cF+cC)/4,stip));
+  set('f1-rec-tot',fmt(cF+cC),'var(--pac)');
+
+  // Charts
+  charts.f1Line.draw({labels:F1M,datasets:[
+    {label:'Fondo emerg.',data:cumFondo,color:COLORS.fondo,fill:true},
+    {label:'Conto',data:cumConto,color:COLORS.conto,fill:true},
+  ]});
+  charts.f1Pie.draw({labels:['Fondo emerg.','Risparmio conto','Spese vita'],values:[Math.round(cF/4),Math.round(cC/4),base],colors:[COLORS.fondo,COLORS.conto,'#1e293b']});
+
+  // Table
+  const tb=el('f1-tbody'); tb.innerHTML=''; let cf=0,cc=0;
+  fondoArr.forEach((f,i)=>{ cf+=f; cc+=contoArr[i]; const tr=document.createElement('tr'); if(i===3)tr.classList.add('ms'); tr.innerHTML=`<td>${F1M[i]}</td><td>${fmt(marg[i])}</td><td class="hl" style="color:var(--fondo)">+${fmt(f)}</td><td class="hl" style="color:var(--conto)">+${fmt(contoArr[i])}</td><td class="hl">${fmt(cf)}</td>`; tb.appendChild(tr); });
+
+  updateConfronto();
+}
+
+// ─── FASE 2 ───
+function updateF2(){
+  const stip=g('f2-stip'), moto=g('f2-moto'), usc=g('f2-uscite'), pra=g('f2-pranzi'), abb=g('f2-abb');
+  const auto=g('f2-auto'), vac=g('f2-vac'), pac=g('f2-pac'), risp=g('f2-risp');
+  const spese=moto+usc+pra+abb;
+  const marg=Math.max(0,stip-spese);
+  const alloc=auto+vac+pac+risp;
+  const av=Math.max(0,marg-alloc);
+  const N=8; // 8 mesi
+
+  set('f2-kpi-auto',fmt(auto*N),'var(--macchina)');
+  set('f2-kpi-pac',fmt(pac*N),'var(--pac)');
+  set('f2-kpi-vac',fmt(vac*N),'var(--vacanza)');
+  set('f2-kpi-risp',fmt((risp+av)*N),'var(--risp)');
+  set('f2-mb-stip',fmt(stip)); set('f2-mb-spese',`−${fmt(spese)}`); set('f2-mb-marg',fmt(marg)); set('f2-mb-alloc',fmt(alloc));
+  const avEl=el('f2-mb-av'); avEl.textContent=av>=0?fmt(av)+' liberi (conto)':fmt(Math.abs(av))+' sforamento'; avEl.className='mb-big '+(av>=0?'ok':'bad');
+
+  // Conto principale
+  const contoTot=(risp+av)*N;
+  set('f2-conto',fmt(contoTot),'var(--conto)');
+  set('f2-conto-sub',`${fmt(risp+av)}/mese × 8 mesi`);
+
+  // Recap
+  set('f2-rec-auto',fmt(auto*N),'var(--macchina)');
+  set('f2-rec-pac',fmt(pac*N),'var(--pac)');
+  set('f2-rec-vac',fmt(vac*N),'var(--vacanza)');
+  set('f2-rec-risp',fmt(risp*N),'var(--risp)');
+  set('f2-rec-av',fmt(av*N));
+  set('f2-rec-pct',pct(alloc,stip));
+  set('f2-rec-tot',fmt((auto+pac+vac+risp+av)*N),'var(--macchina)');
+
+  let cA=0,cV=0,cP=0,cR=0;
+  const aD=[],vD=[],pD=[],rD=[];
+  F2M.forEach(()=>{ cA+=auto;cV+=vac;cP+=pac;cR+=(risp+av); aD.push(cA);vD.push(cV);pD.push(cP);rD.push(cR); });
+  charts.f2Line.draw({labels:F2M,datasets:[
+    {label:'Macchina',data:aD,color:COLORS.macchina,fill:true},
+    {label:'Vacanza',data:vD,color:COLORS.vacanza,fill:true},
+    {label:'PAC',data:pD,color:COLORS.pac,fill:true},
+    {label:'Conto',data:rD,color:COLORS.conto,fill:true},
+  ]});
+  charts.f2Pie.draw({labels:['Macchina','Vacanza','PAC','Conto','Spese'],values:[auto,vac,pac,risp+av,spese],colors:[COLORS.macchina,COLORS.vacanza,COLORS.pac,COLORS.conto,'#1e293b']});
+
+  const tb=el('f2-tbody'); tb.innerHTML=''; let ca=0,cp=0;
+  F2M.forEach((m,i)=>{ ca+=auto;cp+=pac; const tr=document.createElement('tr'); if(i===7)tr.classList.add('ms'); tr.innerHTML=`<td>${m}</td><td style="color:var(--macchina)">+${fmt(auto)}</td><td style="color:var(--vacanza)">+${fmt(vac)}</td><td style="color:var(--pac)">+${fmt(pac)}</td><td style="color:var(--conto)">+${fmt(risp+av)}</td><td class="hl">${fmt(ca)}</td>`; tb.appendChild(tr); });
+
+  updateConfronto();
+}
+
+// ─── FASE 3 ───
+function updateF3(){
+  const stip=g('f3-stip'), rata=g('f3-rata'), maxi=g('f3-maxi'), assic=g('f3-assic'), manu=g('f3-manu'), benz=g('f3-benz'), moto=g('f3-moto'), abb=g('f3-abb'), usc=g('f3-uscite'), pac=g('f3-pac'), risp=g('f3-risp');
+  const totSpese=rata+maxi+assic+manu+benz+moto+abb+usc+pac+risp;
+  const av=Math.max(0,stip-totSpese);
+  const contoMens=risp+av;
+
+  set('f3-kpi-spese',fmt(rata+maxi+assic+manu+benz+moto+abb+usc),'var(--vacanza)');
+  const rEl=el('f3-kpi-res'); rEl.textContent=fmt(Math.max(0,stip-(rata+maxi+assic+manu+benz+moto+abb+usc))); rEl.style.color='var(--pac)';
+  set('f3-mb-stip',fmt(stip)); set('f3-mb-tot',`−${fmt(totSpese)}`);
+  const avEl=el('f3-mb-av'); avEl.textContent=av>=0?fmt(av)+' liberi (conto)':fmt(Math.abs(av))+' sforamento'; avEl.className='mb-big '+(av>=0?'ok':'bad');
+
+  // Conto principale
+  set('f3-conto',fmt(contoMens),'var(--conto)');
+
+  const pacF2=g('f2-pac');
+  set('f3-rec-pac',fmt(pac),'var(--pac)');
+  set('f3-rec-risp',fmt(contoMens),'var(--conto)');
+  set('f3-rec-pct',pct(pac+contoMens,stip));
+  set('f3-rec-pac-tot',fmt(pacF2+pac),'var(--pac)');
+  set('f3-rec-tot',fmt(pac+contoMens),'var(--pac)');
+
+  charts.f3Pie.draw({
+    labels:['Rata+Acc.','Assic.+Manu.','Benzina','Motorino','Abb.','Uscite','PAC','Conto'],
+    values:[rata+maxi,assic+manu,benz,moto,abb,usc,pac,contoMens],
+    colors:[COLORS.macchina,'#64748b','#475569','#334155','#1e293b','#f59e0b',COLORS.pac,COLORS.conto]
+  });
+
+  const pacF2tot=pacF2*8;
+  let cR=0,cP=pacF2tot; const rArr=[],pArr=[];
+  F3M.forEach(()=>{ cR+=contoMens; cP+=pac; rArr.push(cR); pArr.push(cP); });
+  charts.f3Line.draw({labels:F3M,datasets:[
+    {label:'Risparmio conto',data:rArr,color:COLORS.conto,fill:true},
+    {label:'PAC cumulativo',data:pArr,color:COLORS.pac,fill:true},
+  ]});
+
+  updateConfronto();
+}
+
+// ─── CONFRONTO ───
+function updateConfronto(){
+  const stip1=g('f1-stip'), moto1=g('f1-moto'), usc1=g('f1-uscite'), pra1=g('f1-pranzi'), abb1=g('f1-abb'), pal1=g('f1-pal'), gen1=g('f1-gen');
+  const fondoMens1=g('f1-fondo-mens'), rispC1=g('f1-risp-conto');
+  const base1=moto1+usc1+pra1+abb1;
+  const marg1=[Math.max(0,stip1-base1-pal1-gen1),Math.max(0,stip1-base1-gen1),Math.max(0,stip1-base1-gen1),Math.max(0,stip1-base1)];
+
+  let cF1=0,cC1=0;
+  marg1.forEach(m=>{
+    const f=fondoMens1>0?Math.min(m,fondoMens1):m;
+    const c=rispC1>0?Math.min(m-f,rispC1):0;
+    const av=m-f-c;
+    cF1+=f; cC1+=c+av;
+  });
+
+  const auto2=g('f2-auto'), vac2=g('f2-vac'), pac2=g('f2-pac'), risp2=g('f2-risp');
+  const stip2=g('f2-stip'), spese2=g('f2-moto')+g('f2-uscite')+g('f2-pranzi')+g('f2-abb');
+  const marg2=Math.max(0,stip2-spese2), av2=Math.max(0,marg2-auto2-vac2-pac2-risp2);
+  const N2=8;
+  const autoDic=auto2*N2, vacDic=vac2*N2, pacF2=pac2*N2, risC2=(risp2+av2)*N2;
+
+  const pac3=g('f3-pac'), risp3=g('f3-risp'), maxi3=g('f3-maxi'), stip3=g('f3-stip');
+  const tot3=g('f3-rata')+g('f3-maxi')+g('f3-assic')+g('f3-manu')+g('f3-benz')+g('f3-moto')+g('f3-abb')+g('f3-uscite')+pac3+risp3;
+  const av3=Math.max(0,stip3-tot3);
+  const contoMens3=risp3+av3;
+  const pacFin=pacF2+pac3*4;
+  const contoDic=cC1+risC2+contoMens3*4;
+  const maxiFin=maxi3*4;
+
+  set('cf-dic-fondo',fmt(cF1),'var(--fondo)');
+  set('cf-dic-conto',fmt(cC1),'var(--conto)');
+  set('cf-dic-tot',fmt(cF1+cC1),'var(--fondo)');
+
+  set('cf-ago-fondo',fmt(cF1),'var(--fondo)');
+  set('cf-ago-auto',fmt(autoDic),'var(--macchina)');
+  set('cf-ago-vac',fmt(vacDic),'var(--vacanza)');
+  set('cf-ago-pac',fmt(pacF2),'var(--pac)');
+  set('cf-ago-conto',fmt(cC1+risC2),'var(--conto)');
+  set('cf-ago-tot',fmt(cF1+autoDic+vacDic+pacF2+risC2),'var(--macchina)');
+
+  set('cf-fin-fondo',fmt(cF1),'var(--fondo)');
+  set('cf-fin-pac',fmt(pacFin),'var(--pac)');
+  set('cf-fin-conto',fmt(contoDic),'var(--conto)');
+  set('cf-fin-maxi',fmt(maxiFin));
+  set('cf-fin-tot',fmt(cF1+pacFin+contoDic+maxiFin),'var(--pac)');
+
+  // CF Line (16 mesi)
+  let cf=0; const fL=[]; marg1.forEach(m=>{
+    const f=fondoMens1>0?Math.min(m,fondoMens1):m; cf+=f; fL.push(cf);
+  }); for(let i=4;i<16;i++) fL.push(cf);
+
+  let ca=0; const aL=new Array(4).fill(0); for(let i=0;i<8;i++){ca+=auto2;aL.push(ca);} for(let i=12;i<16;i++) aL.push(0);
+  let cp=0; const pL=new Array(4).fill(0); for(let i=4;i<12;i++){cp+=pac2;pL.push(cp);} for(let i=12;i<16;i++){cp+=pac3;pL.push(cp);}
+  let cc=cC1; const cL=new Array(4).fill(cC1); for(let i=4;i<12;i++){cc+=(risp2+av2);cL.push(cc);} for(let i=12;i<16;i++){cc+=contoMens3;cL.push(cc);}
+
+  charts.cfLine.draw({labels:ALL,datasets:[
+    {label:'Fondo emerg.',data:fL,color:COLORS.fondo,fill:false},
+    {label:'Macchina',data:aL,color:COLORS.macchina,fill:false},
+    {label:'PAC',data:pL,color:COLORS.pac,fill:false},
+    {label:'Conto',data:cL,color:COLORS.conto,fill:false},
+  ]});
+  charts.cfBar.draw({labels:['Fondo\nemerg.','PAC','Conto','Maxirata'],datasets:[
+    {data:[cF1,0,0,0],color:COLORS.fondo},
+    {data:[0,pacFin,0,0],color:COLORS.pac},
+    {data:[0,0,contoDic,0],color:COLORS.conto},
+    {data:[0,0,0,maxiFin],color:COLORS.macchina},
+  ]});
+}
+
+// ─── NAV ───
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.bnav-item').forEach(b=>b.classList.remove('active'));
+  el('page-'+id).classList.add('active');
+  const map={f1:0,f2:1,f3:2,cf:3};
+  document.querySelectorAll('.tab')[map[id]].classList.add('active');
+  el('bn-'+id).classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+  // Redraw all charts for this page (they may have been hidden at init)
+  requestAnimationFrame(()=>{
+    Object.values(charts).forEach(c=>{ if(c && c.data){ c._resize(); c.draw(c.data); } });
+  });
+}
+
+// ─── INIT ───
+initCharts();
+loadAll();
+
+const allIds=[...KEYS];
+allIds.forEach(id=>{ const e=el(id); if(e) e.addEventListener('input',()=>{ saveAll(); updateF1(); updateF2(); updateF3(); }); });
+
+updateF1(); updateF2(); updateF3();
+</script>
+</body>
+</html>
